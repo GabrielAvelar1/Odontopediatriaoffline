@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Relatórios Offline | Odontopediatria</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = { darkMode: 'class', theme: { extend: { fontFamily: { sans: ['Inter', 'sans-serif'] }, colors: { medical: { 50: '#f0f9ff', 100: '#e0f2fe', 500: '#0ea5e9', 600: '#0284c7', 800: '#075985', 900: '#0c4a6e' }, mint: { 50: '#ecfdf5', 100: '#d1fae5', 500: '#10b981', 600: '#059669', 800: '#065f46' }, dark: { bg: '#0f172a', card: '#1e293b', border: '#334155', input: '#334155' } } } } }
+    </script>
+    <script>
+        if (localStorage.getItem('color-theme') === 'dark' || (!('color-theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) { document.documentElement.classList.add('dark'); } else { document.documentElement.classList.remove('dark'); }
+        function toggleDarkMode() { const html = document.documentElement; if (html.classList.contains('dark')) { html.classList.remove('dark'); localStorage.setItem('color-theme', 'light'); } else { html.classList.add('dark'); localStorage.setItem('color-theme', 'dark'); } }
+    </script>
+    <style> .details-enter { max-height: 0; opacity: 0; overflow: hidden; transition: all 0.3s ease-in-out; } .details-enter.active { max-height: 1000px; opacity: 1; } </style>
+</head>
+
+<body class="bg-gray-50 text-slate-800 dark:bg-dark-bg dark:text-slate-100 antialiased min-h-screen flex flex-col transition-colors duration-300">
+    <nav class="bg-white dark:bg-dark-card shadow-sm border-b border-gray-100 dark:border-dark-border sticky top-0 z-50 transition-colors">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16">
+                <div class="flex items-center gap-3">
+                    <div class="bg-medical-500 text-white p-2 rounded-lg shadow-md"><i class="fa-solid fa-tooth text-lg"></i></div>
+                    <span class="font-bold text-xl tracking-tight text-slate-800 dark:text-white">Odonto<span class="text-medical-500">pediatria</span> <span class="text-xs bg-slate-200 dark:bg-slate-700 px-2 py-1 rounded-full ml-2">Modo Offline</span></span>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <div class="hidden md:flex items-center space-x-4">
+                        <a href="dashboard_offline.html" class="text-slate-500 dark:text-slate-400 hover:text-medical-600 transition">Dashboard Offline</a>
+                    </div>
+                    <button onclick="toggleDarkMode()" class="p-2 rounded-lg text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-700 transition ml-2" title="Alternar Modo Escuro">
+                        <i class="fa-solid fa-moon block dark:hidden"></i>
+                        <i class="fa-solid fa-sun hidden dark:block text-yellow-400"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <main class="flex-grow max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full">
+        
+        <header class="mb-6 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+            <div>
+                <h1 class="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white">Relatório Analítico (Local)</h1>
+                <p class="text-slate-500 dark:text-slate-400 mt-1">Navegação sem internet usando arquivos JSON exportados.</p>
+            </div>
+            <div class="flex gap-3 flex-wrap justify-end">
+                
+                <label for="json-upload" class="cursor-pointer bg-mint-600 hover:bg-mint-700 text-white px-5 py-2.5 rounded-lg text-sm font-bold shadow-md transition items-center gap-2 flex">
+                    <i class="fa-solid fa-folder-open"></i> Carregar JSON
+                </label>
+                <input type="file" id="json-upload" accept=".json" multiple class="hidden">
+
+                <button id="btn-exportar" onclick="exportarExcel()" class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg text-sm font-bold shadow-sm transition items-center gap-2 flex"><i class="fa-solid fa-file-excel"></i> Gerar Excel</button>
+                <div class="bg-medical-50 dark:bg-slate-700 text-medical-800 dark:text-medical-400 px-4 py-2 rounded-lg text-sm font-bold shadow-sm flex items-center"><i class="fa-solid fa-database mr-2"></i> <span id="contador-registros">0</span></div>
+            </div>
+        </header>
+
+        <div class="bg-white dark:bg-dark-card rounded-xl shadow-sm border border-gray-100 dark:border-dark-border mb-8 overflow-hidden transition-colors">
+            <div class="p-4 flex justify-between items-center bg-slate-50 dark:bg-slate-800 border-b border-gray-100 dark:border-dark-border md:bg-white dark:md:bg-dark-card md:border-none md:pb-0">
+                <div class="flex items-center gap-2 text-slate-500 dark:text-slate-400"><i class="fa-solid fa-filter text-sm"></i><h3 class="text-xs font-bold uppercase tracking-wider">Filtros Locais</h3></div>
+            </div>
+            
+            <div id="area-filtros" class="p-5 pt-2">
+                <div class="mb-4 flex flex-wrap gap-4 border-b border-gray-100 dark:border-slate-700 pb-4">
+                    <div class="flex items-center gap-2">
+                        <input type="checkbox" id="filtro-necessidade" class="w-5 h-5 text-red-600 border-gray-300 rounded focus:ring-red-500 cursor-pointer">
+                        <label for="filtro-necessidade" class="text-sm font-bold text-slate-700 dark:text-slate-300 cursor-pointer select-none flex items-center gap-2">
+                            <i class="fa-solid fa-truck-medical text-red-500"></i> Fila de Prioridade Clínica
+                        </label>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <input type="checkbox" id="filtro-com-carie" class="w-5 h-5 text-orange-600 border-gray-300 rounded focus:ring-orange-500 cursor-pointer">
+                        <label for="filtro-com-carie" class="text-sm font-bold text-slate-700 dark:text-slate-300 cursor-pointer select-none flex items-center gap-2">
+                            <i class="fa-solid fa-bacterium text-orange-500"></i> Apenas Pacientes com Cárie
+                        </label>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-4">
+                    <div class="space-y-1"><label class="text-xs font-semibold text-slate-500 dark:text-slate-400">Paciente</label><input type="text" id="filtro-paciente" placeholder="Nome do paciente..." class="w-full px-3 py-2 bg-slate-50 dark:bg-dark-input border border-slate-200 dark:border-slate-600 rounded-lg text-sm dark:text-white transition outline-none focus:ring-2 focus:ring-medical-500"></div>
+                    <div class="space-y-1"><label class="text-xs font-semibold text-slate-500 dark:text-slate-400">Sala</label><input type="text" id="filtro-sala" placeholder="Ex: 3º Ano B" class="w-full px-3 py-2 bg-slate-50 dark:bg-dark-input border border-slate-200 dark:border-slate-600 rounded-lg text-sm dark:text-white transition outline-none focus:ring-2 focus:ring-medical-500"></div>
+                    <div class="space-y-1"><label class="text-xs font-semibold text-slate-500 dark:text-slate-400">Turno</label><select id="filtro-turno" class="w-full px-3 py-2 bg-slate-50 dark:bg-dark-input border border-slate-200 dark:border-slate-600 rounded-lg text-sm dark:text-white transition outline-none focus:ring-2 focus:ring-medical-500"><option value="">Todos</option><option value="Diurno">Diurno</option><option value="Noturno">Noturno</option></select></div>
+                    <div class="space-y-1"><label class="text-xs font-semibold text-slate-500 dark:text-slate-400">Grupo</label><select id="filtro-grupo" class="w-full px-3 py-2 bg-slate-50 dark:bg-dark-input border border-slate-200 dark:border-slate-600 rounded-lg text-sm dark:text-white transition outline-none focus:ring-2 focus:ring-medical-500"><option value="">Todos</option><option value="Único">Único</option><option value="Grupo 1">Grupo 1</option><option value="Grupo 2">Grupo 2</option><option value="Grupo 3">Grupo 3</option><option value="Grupo 4">Grupo 4</option><option value="Grupo 5">Grupo 5</option></select></div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div class="space-y-1"><label class="text-xs font-semibold text-slate-500 dark:text-slate-400">Examinador</label><input type="text" id="filtro-examinador" placeholder="Nome do examinador..." class="w-full px-3 py-2 bg-slate-50 dark:bg-dark-input border border-slate-200 dark:border-slate-600 rounded-lg text-sm dark:text-white transition outline-none focus:ring-2 focus:ring-medical-500"></div>
+                    <div class="space-y-1"><label class="text-xs font-semibold text-slate-500 dark:text-slate-400">Anotador</label><input type="text" id="filtro-anotador" placeholder="Nome do anotador..." class="w-full px-3 py-2 bg-slate-50 dark:bg-dark-input border border-slate-200 dark:border-slate-600 rounded-lg text-sm dark:text-white transition outline-none focus:ring-2 focus:ring-medical-500"></div>
+                    <div class="space-y-1"><label class="text-xs font-semibold text-slate-500 dark:text-slate-400">Sexo</label><select id="filtro-sexo" class="w-full px-3 py-2 bg-slate-50 dark:bg-dark-input border border-slate-200 dark:border-slate-600 rounded-lg text-sm dark:text-white transition outline-none focus:ring-2 focus:ring-medical-500"><option value="">Todos</option><option value="Masculino">Masculino</option><option value="Feminino">Feminino</option></select></div>
+                    <div class="space-y-1"><label class="text-xs font-semibold text-slate-500 dark:text-slate-400">Encaminhamento</label><select id="filtro-encaminhamento" class="w-full px-3 py-2 bg-slate-50 dark:bg-dark-input border border-slate-200 dark:border-slate-600 rounded-lg text-sm dark:text-white transition outline-none focus:ring-2 focus:ring-medical-500"><option value="">Todos</option><option value="Clínica Odontológica Integrada Infantil">Infantil</option><option value="Clínica Odontológica Integrada">Integrada</option><option value="Não há necessidade de encaminhamento">Alta/Não Necessita</option></select></div>
+                </div>
+            </div>
+        </div>
+
+        <div id="loading" class="flex flex-col items-center justify-center py-20 text-slate-400">
+            <i class="fa-solid fa-file-import text-5xl mb-4 text-slate-300"></i>
+            <p class="text-lg">Nenhum dado carregado.</p>
+            <p class="text-sm">Clique no botão verde acima para selecionar os arquivos.</p>
+        </div>
+
+        <div id="tabela-container" class="hidden bg-white dark:bg-dark-card rounded-xl shadow-sm border border-gray-100 dark:border-dark-border overflow-hidden transition-colors">
+            <div class="overflow-x-auto"><table class="w-full text-sm text-left" id="tabela-pacientes"><thead class="bg-gray-50 dark:bg-slate-800 text-slate-500 dark:text-slate-400 font-medium border-b border-gray-100 dark:border-dark-border"><tr><th class="px-6 py-4">Data</th><th class="px-6 py-4">Paciente</th><th class="px-6 py-4">Sexo</th><th class="px-6 py-4">Idade</th><th class="px-6 py-4">Equipe</th><th class="px-6 py-4">Turma</th><th class="px-6 py-4">Encaminhamento</th><th class="px-6 py-4"></th></tr></thead><tbody id="tabela-corpo" class="divide-y divide-gray-100 dark:divide-slate-700"></tbody></table></div>
+        </div>
+    </main>
+
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js"></script>
+    <script>
+        let todosOsDados = [];
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const inputs = document.querySelectorAll('input:not(#json-upload), select');
+            inputs.forEach(el => { el.addEventListener('input', filtrarDados); el.addEventListener('change', filtrarDados); });
+
+            // LÓGICA DE CARREGAMENTO OFFLINE
+            document.getElementById('json-upload').addEventListener('change', function(event) {
+                const files = event.target.files;
+                if (!files.length) return;
+
+                let allData = [];
+                let filesRead = 0;
+
+                document.getElementById('loading').innerHTML = '<i class="fa-solid fa-spinner fa-spin text-5xl mb-4 text-medical-500"></i><p class="text-lg">Processando arquivos...</p>';
+                document.getElementById('loading').style.display = 'flex';
+                document.getElementById('tabela-container').classList.add('hidden');
+
+                Array.from(files).forEach(file => {
+                    const reader = new FileReader();
+                    reader.onload = function(e) {
+                        try {
+                            const json = JSON.parse(e.target.result);
+                            allData = allData.concat(json);
+                        } catch(err) {
+                            console.error("Erro ao ler arquivo:", file.name);
+                            alert("Falha ao ler o arquivo: " + file.name);
+                        }
+                        filesRead++;
+                        if(filesRead === files.length) {
+                            todosOsDados = allData; 
+                            document.getElementById('loading').style.display = 'none';
+                            document.getElementById('tabela-container').classList.remove('hidden');
+                            document.getElementById('tabela-container').classList.add('block');
+                            filtrarDados();
+                        }
+                    };
+                    reader.readAsText(file);
+                });
+            });
+        });
+
+        function exportarExcel() {
+            if (todosOsDados.length === 0) { alert("Sem dados."); return; }
+            const dadosExport = todosOsDados.map(p => ({
+                "Data": p.created_at ? new Date(p.created_at).toLocaleDateString('pt-BR') : '',
+                "Aluno": p.matricula, "Turno": p.turno_aluno, "Grupo": p.grupo_aluno,
+                "Examinador": p.examinador, "Anotador": p.anotador, "Paciente": p.paciente,
+                "Sexo": p.sexo, "Nascimento": p.data_nascimento, "Idade": p.idade,
+                "Fluorose": p.fluorose, "Encaminhamento": p.encaminhamento,
+                "Hígidos": p.nr_higidos, "Cariados": p.nr_cariados, "Observações": p.observacoes
+            }));
+            const ws = XLSX.utils.json_to_sheet(dadosExport);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, "Pacientes_Offline");
+            XLSX.writeFile(wb, "Relatorio_Offline_Odontopediatria.xlsx");
+        }
+
+        function filtrarDados() {
+            const tPac = document.getElementById('filtro-paciente').value.toLowerCase();
+            const tSal = document.getElementById('filtro-sala').value.toLowerCase();
+            const tEx = document.getElementById('filtro-examinador').value.toLowerCase();
+            const tAn = document.getElementById('filtro-anotador').value.toLowerCase();
+            const tEnc = document.getElementById('filtro-encaminhamento').value.toLowerCase();
+            const tTur = document.getElementById('filtro-turno').value;
+            const tGru = document.getElementById('filtro-grupo').value;
+            const tSex = document.getElementById('filtro-sexo').value;
+            
+            const filaPrioridade = document.getElementById('filtro-necessidade').checked;
+            const soCarie = document.getElementById('filtro-com-carie').checked;
+            
+            let filtrados = todosOsDados.filter(p => {
+                const mPac = (p.paciente||'').toLowerCase().includes(tPac);
+                const mSal = (p.sala||'').toLowerCase().includes(tSal);
+                const mEx = (p.examinador||'').toLowerCase().includes(tEx);
+                const mAn = (p.anotador||'').toLowerCase().includes(tAn);
+                const mEnc = (p.encaminhamento||'').toLowerCase().includes(tEnc);
+                const mTur = tTur === "" || (p.turno_aluno === tTur);
+                const mGru = tGru === "" || (p.grupo_aluno === tGru);
+                const mSex = tSex === "" || (p.sexo === tSex);
+                
+                let mPrioridade = true;
+                if (filaPrioridade) { mPrioridade = !(p.encaminhamento || '').toLowerCase().includes('não há'); }
+
+                let mCarie = true;
+                if (soCarie) { mCarie = Number(p.nr_cariados) > 0; }
+
+                return mPac && mSal && mEx && mAn && mEnc && mTur && mGru && mSex && mPrioridade && mCarie;
+            });
+
+            if (filaPrioridade) {
+                filtrados.sort((a, b) => {
+                    const scoreA = (Number(a.nr_cariados) || 0) + (a.dentes_perdidos ? a.dentes_perdidos.split(',').length : 0) + (a.dentes_extracao ? a.dentes_extracao.split(',').length : 0);
+                    const scoreB = (Number(b.nr_cariados) || 0) + (b.dentes_perdidos ? b.dentes_perdidos.split(',').length : 0) + (b.dentes_extracao ? b.dentes_extracao.split(',').length : 0);
+                    return scoreB - scoreA;
+                });
+            } else {
+                filtrados.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+            }
+
+            renderizarTabelaDesktop(filtrados);
+            document.getElementById('contador-registros').textContent = `${filtrados.length} registros`;
+        }
+
+        function getStatusColor(e) { return e.toLowerCase().includes('não há') ? 'bg-mint-100 dark:bg-mint-900/30 text-mint-800 dark:text-mint-400 border-mint-200 dark:border-mint-800' : 'bg-yellow-100 dark:bg-yellow-900/30 text-yellow-800 dark:text-yellow-400 border-yellow-200 dark:border-yellow-800'; }
+        
+        function generateDetailsHTML(l) {
+            let n=l.data_nascimento; if(n&&n.includes('-')){const p=n.split('-'); n=`${p[2]}/${p[1]}/${p[0]}`;}
+            return `<div class="grid grid-cols-1 lg:grid-cols-2 gap-6 p-6 bg-slate-50 dark:bg-slate-800 border-t border-gray-100 dark:border-dark-border"><div class="space-y-4"><div class="bg-white dark:bg-dark-card p-4 rounded-lg border border-gray-200 dark:border-slate-700 shadow-sm"><h4 class="text-medical-600 dark:text-medical-400 font-bold mb-3 border-b dark:border-slate-700 pb-2 flex items-center gap-2"><i class="fa-solid fa-user"></i> Pessoal</h4><div class="grid grid-cols-2 gap-y-2 text-sm dark:text-slate-300"><span class="text-gray-500 dark:text-slate-500">Nascimento:</span> <span class="font-medium">${n||'-'}</span><span class="text-gray-500 dark:text-slate-500">Sala:</span> <span class="font-medium">${l.sala||'-'}</span><span class="text-gray-500 dark:text-slate-500">Responsável:</span> <span class="font-medium">${l.responsavel||'-'}</span><span class="text-gray-500 dark:text-slate-500">Telefone:</span> <span class="font-medium">${l.telefone||'-'}</span></div></div><div class="bg-white dark:bg-dark-card p-4 rounded-lg border border-gray-200 dark:border-slate-700 shadow-sm"><h4 class="text-medical-600 dark:text-medical-400 font-bold mb-3 border-b dark:border-slate-700 pb-2 flex items-center gap-2"><i class="fa-solid fa-notes-medical"></i> Avaliação</h4><div class="grid grid-cols-2 gap-y-2 text-sm dark:text-slate-300"><span class="text-gray-500 dark:text-slate-500">Fluorose:</span> <span class="font-medium px-2 py-0.5 bg-gray-100 dark:bg-slate-700 rounded text-gray-700 dark:text-gray-300">${l.fluorose||'-'}</span><span class="text-gray-500 dark:text-slate-500">Total:</span> <span class="font-medium">${l.nr_dentes||0}</span><span class="text-green-600 dark:text-green-400 font-medium">Hígidos:</span> <span class="font-bold text-green-600 dark:text-green-400">${l.nr_higidos||0}</span><span class="text-red-500 dark:text-red-400 font-medium">Cariados:</span> <span class="font-bold text-red-500 dark:text-red-400">${l.nr_cariados||0}</span></div></div></div><div class="space-y-4"><div class="bg-white dark:bg-dark-card p-4 rounded-lg border border-gray-200 dark:border-slate-700 shadow-sm"><h4 class="text-medical-600 dark:text-medical-400 font-bold mb-3 border-b dark:border-slate-700 pb-2 flex items-center gap-2"><i class="fa-solid fa-tooth"></i> Odontograma</h4><div class="space-y-2 text-sm"><div class="flex justify-between p-2 bg-red-50 dark:bg-red-900/20 rounded border border-red-100 dark:border-red-900"><span class="text-red-700 dark:text-red-400 font-bold">⚠️ Faces Cariadas</span><span class="font-mono bg-white dark:bg-slate-800 px-2 rounded border border-red-200 dark:border-red-800 text-red-700 dark:text-red-400">${l.faces_cariadas||'0'}</span></div><div class="grid grid-cols-2 gap-2 mt-2"><div class="p-2 border rounded bg-gray-50 dark:bg-slate-700 dark:border-slate-600"><div class="text-xs text-gray-500 dark:text-gray-400">Presentes</div><div class="font-bold dark:text-white">${l.dentes_presentes||0}</div></div><div class="p-2 border rounded bg-red-50 dark:bg-red-900/20 border-red-100 dark:border-red-900"><div class="text-xs text-red-500 dark:text-red-400">Cariados</div><div class="font-bold text-red-700 dark:text-red-400">${l.dentes_cariados||0}</div></div><div class="p-2 border rounded bg-gray-50 dark:bg-slate-700 dark:border-slate-600"><div class="text-xs text-gray-500 dark:text-gray-400">Obturados</div><div class="font-bold dark:text-white">${l.dentes_obturados||0}</div></div><div class="p-2 border rounded bg-gray-50 dark:bg-slate-700 dark:border-slate-600"><div class="text-xs text-gray-500 dark:text-gray-400">Perdidos</div><div class="font-bold dark:text-white">${l.dentes_perdidos||0}</div></div><div class="p-2 border rounded bg-orange-50 dark:bg-orange-900/20 border-orange-100 dark:border-orange-900"><div class="text-xs text-orange-600 dark:text-orange-400">Extração</div><div class="font-bold text-orange-700 dark:text-orange-400">${l.dentes_extracao||0}</div></div></div></div></div><div class="bg-yellow-50 dark:bg-yellow-900/20 p-4 rounded-lg border border-yellow-100 dark:border-yellow-900 shadow-sm"><h4 class="text-yellow-800 dark:text-yellow-400 font-bold mb-2 text-sm flex items-center gap-2"><i class="fa-solid fa-comment-medical"></i> Obs</h4><p class="text-sm text-yellow-900 dark:text-yellow-200 italic leading-relaxed">"${l.observacoes||'Sem observações.'}"</p></div></div></div>`;
+        }
+
+        function renderizarTabelaDesktop(lista) {
+            const tb = document.getElementById('tabela-corpo'); tb.innerHTML = '';
+            if (lista.length === 0) { tb.innerHTML = '<tr><td colspan="8" class="text-center py-8 text-slate-400">Nenhum resultado encontrado.</td></tr>'; return; }
+            lista.forEach((l, i) => {
+                let dt = l.created_at ? new Date(l.created_at).toLocaleDateString('pt-BR') : '-';
+                let t = l.turno_aluno||'-'; if(l.grupo_aluno && l.grupo_aluno!=='Único') t+=` (${l.grupo_aluno})`;
+                let st = getStatusColor(l.encaminhamento||'');
+                const tr = document.createElement('tr'); tr.className = "hover:bg-slate-50 dark:hover:bg-slate-800 transition cursor-pointer group border-b border-gray-50 dark:border-slate-700 last:border-0";
+                tr.innerHTML = `<td class="px-6 py-4 text-slate-500 dark:text-slate-400 whitespace-nowrap text-xs">${dt}</td><td class="px-6 py-4 font-bold text-slate-800 dark:text-white">${l.paciente||'-'}</td><td class="px-6 py-4 text-slate-600 dark:text-slate-300">${l.sexo||'-'}</td><td class="px-6 py-4 text-slate-600 dark:text-slate-300">${l.idade||'-'}</td><td class="px-6 py-4"><div class="text-xs text-slate-700 dark:text-slate-300"><strong class="text-medical-600 dark:text-medical-400">Ex:</strong> ${l.examinador||'-'}</div><div class="text-xs text-slate-500 dark:text-slate-500 mt-1"><strong>An:</strong> ${l.anotador||'-'}</div></td><td class="px-6 py-4 text-slate-600 dark:text-slate-300 text-xs">${t}</td><td class="px-6 py-4"><span class="px-3 py-1 rounded-full text-xs font-bold border ${st}">${l.encaminhamento||'-'}</span></td><td class="px-6 py-4 text-right text-slate-400 dark:text-slate-500 group-hover:text-medical-500 transition"><i class="fa-solid fa-chevron-down transform transition-transform" id="seta-${i}"></i></td>`;
+                tr.onclick = () => { const d=document.getElementById(`detail-${i}`), s=document.getElementById(`seta-${i}`); if(d.style.display==='none'){ d.style.display='table-row'; setTimeout(()=>{d.querySelector('div').classList.add('active'); s.classList.add('rotate-180'); tr.classList.add('bg-slate-50', 'dark:bg-slate-800');},10); } else { d.querySelector('div').classList.remove('active'); s.classList.remove('rotate-180'); tr.classList.remove('bg-slate-50', 'dark:bg-slate-800'); setTimeout(()=>{d.style.display='none';},300); } };
+                const trD = document.createElement('tr'); trD.id=`detail-${i}`; trD.style.display='none';
+                trD.innerHTML = `<td colspan="8" class="p-0 border-0"><div class="details-enter bg-slate-50 dark:bg-slate-800">${generateDetailsHTML(l)}</div></td>`;
+                tb.appendChild(tr); tb.appendChild(trD);
+            });
+        }
+    </script>
+</body>
+</html>

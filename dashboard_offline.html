@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Offline | Odontopediatria</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.0.0"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = { darkMode: 'class', theme: { extend: { fontFamily: { sans: ['Inter', 'sans-serif'] }, colors: { medical: { 50: '#f0f9ff', 100: '#e0f2fe', 500: '#0ea5e9', 600: '#0284c7', 800: '#075985', 900: '#0c4a6e' }, mint: { 100: '#d1fae5', 500: '#10b981', 600: '#059669' }, dark: { bg: '#0f172a', card: '#1e293b', border: '#334155', input: '#334155' } } } } }
+    </script>
+    <script>
+        if (localStorage.getItem('color-theme') === 'dark' || (!('color-theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) { document.documentElement.classList.add('dark'); } else { document.documentElement.classList.remove('dark'); }
+        function toggleDarkMode() { const html = document.documentElement; if (html.classList.contains('dark')) { html.classList.remove('dark'); localStorage.setItem('color-theme', 'light'); } else { html.classList.add('dark'); localStorage.setItem('color-theme', 'dark'); } if (typeof atualizarDashboard === 'function') atualizarDashboard(); }
+    </script>
+</head>
+
+<body class="bg-gray-50 text-slate-800 dark:bg-dark-bg dark:text-slate-100 antialiased min-h-screen flex flex-col transition-colors duration-300">
+    <nav class="bg-white dark:bg-dark-card shadow-sm border-b border-gray-100 dark:border-dark-border sticky top-0 z-50 transition-colors">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16">
+                <div class="flex items-center gap-3">
+                    <div class="bg-medical-500 text-white p-2 rounded-lg shadow-md"><i class="fa-solid fa-tooth text-lg"></i></div>
+                    <span class="font-bold text-xl tracking-tight text-slate-800 dark:text-white">Odonto<span class="text-medical-500">pediatria</span> <span class="text-xs bg-slate-200 dark:bg-slate-700 px-2 py-1 rounded-full ml-2">Modo Offline</span></span>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <div class="hidden md:flex items-center space-x-4">
+                        <a href="relatorio_offline.html" class="text-slate-500 dark:text-slate-400 hover:text-medical-600 transition">Relatórios Offline</a>
+                    </div>
+                    <button onclick="toggleDarkMode()" class="p-2 rounded-lg text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-700 transition ml-2" title="Alternar Modo Escuro">
+                        <i class="fa-solid fa-moon block dark:hidden"></i>
+                        <i class="fa-solid fa-sun hidden dark:block text-yellow-400"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <main class="flex-grow max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full">
+        
+        <header class="mb-8 flex flex-col sm:flex-row justify-between items-start sm:items-end gap-4">
+            <div>
+                <h1 class="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white">Dashboard Analítico (Local)</h1>
+                <p class="text-slate-500 dark:text-slate-400 mt-1">Análise de dados sem uso de internet através de múltiplos JSONs.</p>
+            </div>
+            <div class="flex gap-3">
+                <label for="json-upload" class="cursor-pointer bg-mint-600 hover:bg-mint-700 text-white px-5 py-2.5 rounded-lg text-sm font-bold shadow-md transition flex items-center gap-2">
+                    <i class="fa-solid fa-folder-open"></i> Carregar JSON
+                </label>
+                <input type="file" id="json-upload" accept=".json" multiple class="hidden">
+
+                <button onclick="abrirStatsAvancadas()" class="bg-purple-600 hover:bg-purple-700 text-white px-5 py-2.5 rounded-lg font-bold shadow-md transition flex items-center gap-2">
+                    <i class="fa-solid fa-chart-line"></i> Estatísticas Avançadas
+                </button>
+            </div>
+        </header>
+
+        <div class="bg-white dark:bg-dark-card p-4 rounded-xl shadow-sm border border-gray-100 dark:border-dark-border mb-8 transition-colors">
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div class="space-y-1"><label class="text-xs font-semibold text-slate-500 dark:text-slate-400">Turno</label><select id="dash-turno" class="w-full px-3 py-2 bg-slate-50 dark:bg-dark-input border border-slate-200 dark:border-slate-600 rounded-lg text-sm dark:text-white transition outline-none focus:ring-2 focus:ring-medical-500"><option value="">Todos</option><option value="Diurno">Diurno</option><option value="Noturno">Noturno</option></select></div>
+                <div class="space-y-1"><label class="text-xs font-semibold text-slate-500 dark:text-slate-400">Grupo</label><select id="dash-grupo" class="w-full px-3 py-2 bg-slate-50 dark:bg-dark-input border border-slate-200 dark:border-slate-600 rounded-lg text-sm dark:text-white transition outline-none focus:ring-2 focus:ring-medical-500"><option value="">Todos</option><option value="Único">Único</option><option value="Grupo 1">Grupo 1</option><option value="Grupo 2">Grupo 2</option><option value="Grupo 3">Grupo 3</option><option value="Grupo 4">Grupo 4</option><option value="Grupo 5">Grupo 5</option></select></div>
+                <div class="space-y-1"><label class="text-xs font-semibold text-slate-500 dark:text-slate-400">Sala</label><input type="text" id="dash-sala" placeholder="Filtrar por sala..." class="w-full px-3 py-2 bg-slate-50 dark:bg-dark-input border border-slate-200 dark:border-slate-600 rounded-lg text-sm dark:text-white transition outline-none focus:ring-2 focus:ring-medical-500"></div>
+                <div class="space-y-1 flex items-end">
+                    <div class="flex items-center gap-2 mb-2">
+                        <input type="checkbox" id="dash-com-carie" class="w-5 h-5 text-orange-600 border-gray-300 rounded focus:ring-orange-500 cursor-pointer">
+                        <label for="dash-com-carie" class="text-sm font-bold text-slate-700 dark:text-slate-300 cursor-pointer select-none">Apenas com Cárie</label>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="loading" class="flex flex-col items-center justify-center py-20 text-slate-400">
+            <i class="fa-solid fa-file-import text-5xl mb-4 text-slate-300"></i>
+            <p class="text-lg">Nenhum dado carregado.</p>
+            <p class="text-sm">Clique no botão verde acima para selecionar os arquivos.</p>
+        </div>
+
+        <div id="dashboard-content" style="display: none;" class="space-y-8">
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+                <div class="bg-white dark:bg-dark-card p-6 rounded-2xl shadow-sm border border-slate-100 dark:border-dark-border relative overflow-hidden transition-colors">
+                    <div class="absolute top-0 right-0 p-4 opacity-10 text-medical-600"><i class="fa-solid fa-users text-6xl"></i></div>
+                    <p class="text-sm font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider relative z-10">Total Pacientes</p>
+                    <p class="text-4xl font-bold text-slate-800 dark:text-white mt-2 relative z-10" id="kpi-total">0</p>
+                </div>
+                <div class="bg-white dark:bg-dark-card p-6 rounded-2xl shadow-sm border border-slate-100 dark:border-dark-border relative overflow-hidden transition-colors">
+                    <div class="absolute top-0 right-0 p-4 opacity-10 text-purple-600"><i class="fa-solid fa-tooth text-6xl"></i></div>
+                    <p class="text-sm font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider relative z-10">Média Dentes</p>
+                    <p class="text-4xl font-bold text-slate-800 dark:text-white mt-2 relative z-10" id="kpi-media-dentes">0</p>
+                </div>
+                <div class="bg-white dark:bg-dark-card p-6 rounded-2xl shadow-sm border border-slate-100 dark:border-dark-border relative overflow-hidden transition-colors">
+                    <div class="absolute top-0 right-0 p-4 opacity-10 text-mint-600"><i class="fa-solid fa-star text-6xl"></i></div>
+                    <p class="text-sm font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider relative z-10">Média Hígidos</p>
+                    <p class="text-4xl font-bold text-mint-600 mt-2 relative z-10" id="kpi-media-higidos">0</p>
+                </div>
+                <div class="bg-white dark:bg-dark-card p-6 rounded-2xl shadow-sm border border-slate-100 dark:border-dark-border relative overflow-hidden transition-colors">
+                    <div class="absolute top-0 right-0 p-4 opacity-10 text-red-500"><i class="fa-solid fa-triangle-exclamation text-6xl"></i></div>
+                    <p class="text-sm font-medium text-slate-500 dark:text-slate-400 uppercase tracking-wider relative z-10">Média Cariados</p>
+                    <p class="text-4xl font-bold text-red-500 mt-2 relative z-10" id="kpi-media-cariados">0</p>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <div class="bg-white dark:bg-dark-card p-6 rounded-2xl shadow-sm border border-slate-100 dark:border-dark-border relative transition-colors">
+                    <h2 class="text-lg font-bold text-slate-800 dark:text-white mb-4 flex items-center gap-2"><i class="fa-solid fa-venus-mars text-medical-500"></i> Sexo</h2>
+                    <div class="relative w-full h-72"><canvas id="chartSexo"></canvas></div>
+                </div>
+                <div class="bg-white dark:bg-dark-card p-6 rounded-2xl shadow-sm border border-slate-100 dark:border-dark-border relative transition-colors">
+                    <h2 class="text-lg font-bold text-slate-800 dark:text-white mb-4 flex items-center gap-2"><i class="fa-solid fa-hospital-user text-yellow-500"></i> Encaminhamento</h2>
+                    <div class="relative w-full h-72"><canvas id="chartEncaminhamento"></canvas></div>
+                </div>
+                <div class="bg-white dark:bg-dark-card p-6 rounded-2xl shadow-sm border border-slate-100 dark:border-dark-border relative transition-colors">
+                    <h2 class="text-lg font-bold text-slate-800 dark:text-white mb-4 flex items-center gap-2"><i class="fa-solid fa-chart-bar text-slate-500"></i> Totais</h2>
+                    <div class="relative w-full h-72"><canvas id="chartTotais"></canvas></div>
+                </div>
+                <div class="bg-white dark:bg-dark-card p-6 rounded-2xl shadow-sm border border-slate-100 dark:border-dark-border relative transition-colors">
+                    <h2 class="text-lg font-bold text-slate-800 dark:text-white mb-4 flex items-center gap-2"><i class="fa-solid fa-teeth-open text-cyan-500"></i> Fluorose</h2>
+                    <div class="relative w-full h-72"><canvas id="chartFluorose"></canvas></div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <div id="modal-stats-avancadas" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[100] hidden flex items-center justify-center p-4">
+        <div class="bg-white dark:bg-slate-800 rounded-3xl shadow-2xl w-full max-w-4xl max-h-[90vh] overflow-y-auto flex flex-col animate-bounce-in">
+            <div class="bg-purple-600 p-6 sticky top-0 z-10 flex justify-between items-center">
+                <div><h2 class="text-white font-bold text-2xl flex items-center gap-2"><i class="fa-solid fa-microscope"></i> Análise Profunda</h2></div>
+                <button onclick="document.getElementById('modal-stats-avancadas').classList.add('hidden')" class="text-white hover:text-purple-200 text-3xl w-10 h-10 flex items-center justify-center rounded-full hover:bg-purple-700 transition">&times;</button>
+            </div>
+            <div class="p-6 space-y-8">
+                <div class="bg-purple-50 dark:bg-purple-900/20 border border-purple-100 dark:border-purple-800 p-6 rounded-2xl flex items-center justify-between">
+                    <div><p class="text-purple-800 dark:text-purple-300 font-bold uppercase text-xs tracking-wider mb-1">Média de Idade dos Pacientes</p><div class="flex items-baseline gap-2"><span id="adv-media-idade" class="text-4xl font-black text-purple-600 dark:text-purple-400">0</span><span class="text-purple-400 dark:text-purple-500 font-medium">anos</span></div></div>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div class="bg-white dark:bg-slate-700 p-4 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-600"><h3 class="font-bold text-slate-700 dark:text-slate-200 mb-4 flex items-center gap-2"><i class="fa-solid fa-tooth text-red-500"></i> Prevalência de Cárie</h3><div class="relative h-64"><canvas id="chartDentesAfetados"></canvas></div></div>
+                    <div class="bg-white dark:bg-slate-700 p-4 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-600"><h3 class="font-bold text-slate-700 dark:text-slate-200 mb-4 flex items-center gap-2"><i class="fa-solid fa-cube text-blue-500"></i> Faces Mais Atingidas</h3><div class="relative h-64"><canvas id="chartFaces"></canvas></div></div>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div class="bg-white dark:bg-slate-700 p-4 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-600"><h3 class="font-bold text-slate-700 dark:text-slate-200 mb-4 flex items-center gap-2"><i class="fa-solid fa-chart-pie text-orange-500"></i> Distribuição (Geral)</h3><div class="relative h-64"><canvas id="chartProblemas"></canvas></div></div>
+                    <div class="bg-white dark:bg-slate-700 p-4 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-600"><h3 class="font-bold text-slate-700 dark:text-slate-200 mb-4 flex items-center gap-2"><i class="fa-solid fa-calendar-days text-indigo-500"></i> Ritmo (Timeline)</h3><div class="relative h-64"><canvas id="chartTimeline"></canvas></div></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        Chart.register(ChartDataLabels);
+        let dadosOriginais = [];
+        let chartSexo, chartEncaminhamento, chartTotais, chartFluorose, chartAdv1, chartAdv2, chartAdv3, chartAdv4;
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const inputs = document.querySelectorAll('input:not(#json-upload), select');
+            inputs.forEach(el => { el.addEventListener('input', atualizarDashboard); el.addEventListener('change', atualizarDashboard); });
+
+            // LÓGICA DE CARREGAMENTO OFFLINE
+            document.getElementById('json-upload').addEventListener('change', function(event) {
+                const files = event.target.files;
+                if (!files.length) return;
+
+                let allData = [];
+                let filesRead = 0;
+
+                document.getElementById('loading').innerHTML = '<i class="fa-solid fa-spinner fa-spin text-5xl mb-4 text-medical-500"></i><p class="text-lg">Processando arquivos...</p>';
+                document.getElementById('loading').style.display = 'flex';
+                document.getElementById('dashboard-content').style.display = 'none';
+
+                Array.from(files).forEach(file => {
+                    const reader = new FileReader();
+                    reader.onload = function(e) {
+                        try {
+                            const json = JSON.parse(e.target.result);
+                            allData = allData.concat(json);
+                        } catch(err) {
+                            console.error("Erro ao ler arquivo:", file.name);
+                            alert("Falha ao ler o arquivo: " + file.name);
+                        }
+                        filesRead++;
+                        if(filesRead === files.length) {
+                            dadosOriginais = allData;
+                            document.getElementById('loading').style.display = 'none';
+                            document.getElementById('dashboard-content').style.display = 'block';
+                            atualizarDashboard();
+                        }
+                    };
+                    reader.readAsText(file);
+                });
+            });
+        });
+
+        function atualizarDashboard() {
+            const tTur = document.getElementById('dash-turno').value;
+            const tGru = document.getElementById('dash-grupo').value;
+            const tSal = document.getElementById('dash-sala').value.toLowerCase();
+            const soCarie = document.getElementById('dash-com-carie').checked;
+
+            const dados = dadosOriginais.filter(p => {
+                const mTur = tTur === "" || (p.turno_aluno === tTur);
+                const mGru = tGru === "" || (p.grupo_aluno === tGru);
+                const mSal = (p.sala||'').toLowerCase().includes(tSal);
+                let mCarie = true;
+                if (soCarie) { mCarie = Number(p.nr_cariados) > 0; }
+
+                return mTur && mGru && mSal && mCarie;
+            });
+
+            if (dados.length === 0) {
+                document.getElementById('kpi-total').textContent = "0"; document.getElementById('kpi-media-dentes').textContent = "0";
+                document.getElementById('kpi-media-higidos').textContent = "0"; document.getElementById('kpi-media-cariados').textContent = "0";
+                if(chartSexo) { chartSexo.destroy(); chartSexo = null; } if(chartEncaminhamento) { chartEncaminhamento.destroy(); chartEncaminhamento = null; }
+                if(chartTotais) { chartTotais.destroy(); chartTotais = null; } if(chartFluorose) { chartFluorose.destroy(); chartFluorose = null; }
+                return;
+            }
+
+            const total = dados.length;
+            let masc=0, fem=0, d=0, h=0, c=0, encSim=0, encNao=0;
+            let fluor = {'0':0,'1':0,'2':0,'3':0,'4':0,'5':0};
+
+            dados.forEach(p => {
+                p.sexo === 'Masculino' ? masc++ : fem++;
+                d += Number(p.nr_dentes)||0; h += Number(p.nr_higidos)||0; c += Number(p.nr_cariados)||0;
+                (p.encaminhamento || '').includes('Não há') ? encNao++ : encSim++;
+                let f = (p.fluorose||'0').charAt(0); if(fluor[f]!==undefined) fluor[f]++;
+            });
+
+            document.getElementById('kpi-total').textContent = total;
+            document.getElementById('kpi-media-dentes').textContent = (d/total).toFixed(1);
+            document.getElementById('kpi-media-higidos').textContent = (h/total).toFixed(1);
+            document.getElementById('kpi-media-cariados').textContent = (c/total).toFixed(1);
+
+            if(chartSexo) chartSexo.destroy(); if(chartEncaminhamento) chartEncaminhamento.destroy();
+            if(chartTotais) chartTotais.destroy(); if(chartFluorose) chartFluorose.destroy();
+
+            const isDark = document.documentElement.classList.contains('dark');
+            const textColor = isDark ? '#ffffff' : '#333333';
+            const gridColor = isDark ? '#334155' : '#e5e7eb';
+            const labelOptions = { color: '#ffffff', font: { weight: 'bold', size: 14 }, formatter: (val) => val > 0 ? val : '' };
+            const barLabelOptions = { color: textColor, anchor: 'end', align: 'top', font: { weight: 'bold' } };
+
+            chartSexo = new Chart(document.getElementById('chartSexo'), { type: 'pie', data: { labels: ['Feminino', 'Masculino'], datasets: [{ data: [fem, masc], backgroundColor: ['#f472b6', '#60a5fa'] }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { datalabels: labelOptions, legend: { position: 'bottom', labels: { color: textColor } } } } });
+            chartEncaminhamento = new Chart(document.getElementById('chartEncaminhamento'), { type: 'doughnut', data: { labels: ['Sim', 'Não'], datasets: [{ data: [encSim, encNao], backgroundColor: ['#fbbf24', '#34d399'] }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { datalabels: labelOptions, legend: { position: 'bottom', labels: { color: textColor } } } } });
+            chartTotais = new Chart(document.getElementById('chartTotais'), { type: 'bar', data: { labels: ['Dentes', 'Hígidos', 'Cariados'], datasets: [{ label: 'Total', data: [d, h, c], backgroundColor: ['#9ca3af', '#34d399', '#f87171'] }] }, options: { responsive: true, maintainAspectRatio: false, layout: { padding: { top: 30 } }, plugins: { datalabels: barLabelOptions, legend: { display: false } }, scales: { y: { beginAtZero: true, grace: '10%', ticks: { color: textColor }, grid: { color: gridColor } }, x: { ticks: { color: textColor }, grid: { display: false } } } } });
+            chartFluorose = new Chart(document.getElementById('chartFluorose'), { type: 'bar', data: { labels: ['0', '1', '2', '3', '4', '5'], datasets: [{ label: 'Pacientes', data: Object.values(fluor), backgroundColor: '#22d3ee' }] }, options: { responsive: true, maintainAspectRatio: false, layout: { padding: { top: 30 } }, plugins: { datalabels: barLabelOptions, legend: { display: false } }, scales: { y: { beginAtZero: true, grace: '10%', ticks: { color: textColor }, grid: { color: gridColor } }, x: { ticks: { color: textColor }, grid: { display: false } } } } });
+        }
+
+        function abrirStatsAvancadas() {
+            document.getElementById('modal-stats-avancadas').classList.remove('hidden');
+            document.getElementById('modal-stats-avancadas').classList.add('flex');
+            
+            // Re-filtrar os dados para as estatísticas avançadas baseando nos filtros atuais do painel principal
+            const tTur = document.getElementById('dash-turno').value;
+            const tGru = document.getElementById('dash-grupo').value;
+            const tSal = document.getElementById('dash-sala').value.toLowerCase();
+            const soCarie = document.getElementById('dash-com-carie').checked;
+
+            const dadosFiltrados = dadosOriginais.filter(p => {
+                const mTur = tTur === "" || (p.turno_aluno === tTur);
+                const mGru = tGru === "" || (p.grupo_aluno === tGru);
+                const mSal = (p.sala||'').toLowerCase().includes(tSal);
+                let mCarie = true;
+                if (soCarie) { mCarie = Number(p.nr_cariados) > 0; }
+                return mTur && mGru && mSal && mCarie;
+            });
+            
+            calcularAdvCharts(dadosFiltrados);
+        }
+
+        function calcularAdvCharts(dados) {
+            const somaIdades = dados.reduce((acc, p) => acc + (Number(p.idade) || 0), 0);
+            document.getElementById('adv-media-idade').textContent = dados.length > 0 ? (somaIdades / dados.length).toFixed(1) : 0;
+
+            let contagemDentes = {}; let faces = { 'Oclusal': 0, 'Mesial': 0, 'Distal': 0, 'Vestibular': 0, 'Lingual/Palatina': 0 };
+            let totalH = 0, totalC = 0, totalP = 0, totalE = 0; let timeline = {};
+
+            dados.forEach(p => {
+                if (p.dentes_cariados) p.dentes_cariados.split(',').forEach(d => { d=d.trim(); if(d) contagemDentes[d] = (contagemDentes[d] || 0) + 1; });
+                if (p.faces_cariadas) {
+                    const matches = p.faces_cariadas.match(/\((.*?)\)/g);
+                    if (matches) matches.forEach(g => { g.replace(/[()]/g, '').split(',').forEach(l => { l=l.trim().toUpperCase(); if (l==='O') faces['Oclusal']++; if (l==='M') faces['Mesial']++; if (l==='D') faces['Distal']++; if (l==='V') faces['Vestibular']++; if (l==='L'||l==='P') faces['Lingual/Palatina']++; }); });
+                }
+                totalH += Number(p.nr_higidos) || 0; totalC += Number(p.nr_cariados) || 0;
+                if(p.dentes_perdidos) totalP += p.dentes_perdidos.split(',').length;
+                if(p.dentes_extracao) totalE += p.dentes_extracao.split(',').length;
+                
+                if(p.created_at) {
+                    const dataObj = new Date(p.created_at);
+                    const dataF = dataObj.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
+                    timeline[dataF] = (timeline[dataF] || 0) + 1;
+                }
+            });
+
+            const topDentes = Object.entries(contagemDentes).sort((a, b) => b[1] - a[1]).slice(0, 5);
+            const datasOrdenadas = Object.keys(timeline).sort((a, b) => { const [da, ma] = a.split('/'); const [db, mb] = b.split('/'); return new Date(2025, ma-1, da) - new Date(2025, mb-1, db); });
+            const valoresTimeline = datasOrdenadas.map(d => timeline[d]);
+
+            const isDark = document.documentElement.classList.contains('dark');
+            const textColor = isDark ? '#ffffff' : '#333333';
+            const gridColor = isDark ? '#334155' : '#e5e7eb';
+
+            if(chartAdv1) chartAdv1.destroy(); if(chartAdv2) chartAdv2.destroy(); if(chartAdv3) chartAdv3.destroy(); if(chartAdv4) chartAdv4.destroy();
+
+            chartAdv1 = new Chart(document.getElementById('chartDentesAfetados'), { type: 'bar', data: { labels: topDentes.map(x => 'Dente ' + x[0]), datasets: [{ label: 'Ocorrências', data: topDentes.map(x => x[1]), backgroundColor: '#ef4444', borderRadius: 5 }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false }, datalabels: { color: textColor, anchor: 'end', align: 'top' } }, scales: { y: { beginAtZero: true, ticks: { color: textColor }, grid: { color: gridColor } }, x: { ticks: { color: textColor }, grid: { display: false } } } } });
+            chartAdv2 = new Chart(document.getElementById('chartFaces'), { type: 'doughnut', data: { labels: Object.keys(faces), datasets: [{ data: Object.values(faces), backgroundColor: ['#3b82f6', '#10b981', '#f59e0b', '#8b5cf6', '#ec4899'] }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'right', labels: { color: textColor } }, datalabels: { color: '#fff' } } } });
+            chartAdv3 = new Chart(document.getElementById('chartProblemas'), { type: 'pie', data: { labels: ['Hígidos', 'Cariados', 'Perdidos', 'Extração Indicada'], datasets: [{ data: [totalH, totalC, totalP, totalE], backgroundColor: ['#10b981', '#ef4444', '#6b7280', '#f97316'] }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { color: textColor } }, datalabels: { color: '#fff' } } } });
+            chartAdv4 = new Chart(document.getElementById('chartTimeline'), { type: 'line', data: { labels: datasOrdenadas, datasets: [{ label: 'Pacientes', data: valoresTimeline, borderColor: '#6366f1', backgroundColor: 'rgba(99, 102, 241, 0.2)', borderWidth: 3, tension: 0.4, fill: true, pointBackgroundColor: '#fff', pointBorderColor: '#6366f1', pointRadius: 5 }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false }, datalabels: { color: textColor, align: 'top', anchor: 'end', font: { weight: 'bold' }, formatter: (val) => val } }, scales: { y: { beginAtZero: true, ticks: { color: textColor, stepSize: 1 }, grid: { color: gridColor } }, x: { ticks: { color: textColor }, grid: { color: gridColor } } } } });
+        }
+    </script>
+</body>
+</html>
